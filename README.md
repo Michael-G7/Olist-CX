@@ -1,6 +1,6 @@
 # Olist CX · Delivery and customer reviews
 
-[Dashboard](https://olist-cx-mg7.qigao983789.chatgpt.site/) · [中文](README.zh-CN.md) · [PDF brief](reports/Briefing.pdf) · [Calculation notes](docs/METRICS.md)
+[Dashboard](https://olist-cx-mg7.qigao983789.chatgpt.site/) · [PDF brief](reports/Briefing.pdf) · [Calculation notes](docs/METRICS.md)
 
 In March 2018, 1,328 of 7,003 orders arrived late. That was the highest monthly count in the Olist sample, even though the busiest month was November 2017.
 
@@ -33,11 +33,11 @@ flowchart LR
     C --> D[Order and buyer marts]
     D --> E[Stratification and time split]
     E --> F[Aggregate CSV]
-    F --> G[Bilingual dashboard]
+    F --> G[Dashboard]
     F --> H[Figures and PDF]
 ```
 
-[Entity relationships](README.zh-CN.md#数据关系) · [Field dictionary](docs/DATA_DICTIONARY.md) · [Quality checks](reports/audit.json) · [Notebooks](notebooks/) · [Interview notes](docs/CAREER.md)
+[Entity relationships](docs/DATA_DICTIONARY.md#relationships) · [Field dictionary](docs/DATA_DICTIONARY.md) · [Quality checks](reports/audit.json) · [Notebooks](notebooks/) · [Interview notes](docs/CAREER.md)
 
 ## Reproduce
 
@@ -53,6 +53,8 @@ make all ZIP=data/raw/olist.zip
 ```
 
 Run `make test` for the snapshot checks without the ZIP. CI validates the distributed aggregates, synthetic edge cases, JS syntax and offline page generation without personal data. The local full build additionally checks SQL grain, item GMV, payments, duration additivity and independent sample agreement. See [input fingerprint](reports/scope.json).
+
+[中文说明](README.zh-CN.md)
 
 ## Attribution and limitations
 

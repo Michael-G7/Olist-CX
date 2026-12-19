@@ -1,6 +1,6 @@
 # Olist CX · 配送与买家评价
 
-[交互看板](https://olist-cx-mg7.qigao983789.chatgpt.site/#zh) · [八页简报](reports/Briefing.pdf) · [指标与方法](docs/METRICS.md) · [完整复现](README.md#reproduce)
+[交互看板](https://olist-cx-mg7.qigao983789.chatgpt.site/#zh) · [八页简报](reports/Briefing.pdf) · [指标与方法](docs/METRICS.zh-CN.md) · [完整复现](README.md#reproduce)
 
 Olist 订单量最高的月份是 2017 年 11 月，但晚到订单最多的是 2018 年 3 月。那个月的 7,003 笔订单里，有 1,328 笔晚到。
 
@@ -50,7 +50,7 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests
 ```
 
-[字段字典](docs/DATA_DICTIONARY.md) · [原始文件指纹与样本](reports/scope.json) · [表粒度](reports/tables.csv) · [字段统计](reports/fields.csv)
+[字段字典](docs/DATA_DICTIONARY.zh-CN.md) · [原始文件指纹与样本](reports/scope.json) · [表粒度](reports/tables.csv) · [字段统计](reports/fields.csv)
 
 ## 数据关系
 

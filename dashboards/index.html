@@ -890,12 +890,12 @@ function trend(rows) {
           rows.map((r) => r.late / r.n),
           "var(--red)",
         ],
-        [L("1–2 star share", "低分率"), rows.map((r) => r.rate), "var(--blue)"],
+        [L("1–2 star ratings", "低分率"), rows.map((r) => r.rate), "var(--blue)"],
       ]
     : [
         [
           metric === "gmv"
-            ? L("Item GMV (R$)", "商品交易额 (R$)")
+            ? L("Merchandise value (R$)", "商品交易额 (R$)")
             : metric === "n"
               ? L("Orders", "订单量")
               : L("Late orders", "晚到单量"),
@@ -1012,7 +1012,7 @@ function bands(a) {
     L("Low ratings by arrival time", "不同送达时间的低分率"),
     sub(
       L(
-        "One or two stars, as a share of rated orders",
+        "Share of rated orders with one or two stars",
         "低分指 1–2 星，分母为各组有评分的订单",
       ),
     ) + bars,
@@ -1094,7 +1094,7 @@ function overview() {
       ],
       [
         7,
-        L("Item GMV", "商品交易额"),
+        L("Merchandise value", "商品交易额"),
         "R$ " + short(s.gmv),
         L("Avg. order ", "客单价 ") + money(s.aov),
         spark(rows, "gmv", "var(--sub)"),
@@ -1108,7 +1108,7 @@ function overview() {
       ],
       [
         9,
-        L("1–2 star share", "低分率"),
+        L("1–2 star ratings", "低分率"),
         pct(s.rate, 2),
         num(s.bad) + " / " + num(s.rated) + L(" rated", " 笔评分"),
         spark(rows, "rate", "var(--blue)"),
@@ -1124,7 +1124,7 @@ function overview() {
             L("Orders", "订单"),
             L("Late", "晚到"),
             L("On time", "准时率"),
-            L("1–2 star share", "低分率"),
+            L("1–2 star ratings", "低分率"),
           ],
           states.map((r) => [
             `<button class=link onclick="drill('dest','${r.key}')">${r.key}</button>`,
@@ -1163,7 +1163,7 @@ function delivery() {
       ) +
         table(
           [
-            L("Review window", "评价时点"),
+            L("Review timing", "评价时点"),
             "N",
             L("On time", "准时低分率"),
             L("Late", "晚到低分率"),
@@ -1376,9 +1376,9 @@ function sellers() {
     select(
       "Sort",
       [
-        ["bad", L("Low count", "低分订单数")],
-        ["rate", L("Low rate", "低分率")],
-        ["delay", L("Late rate", "晚到率")],
+        ["bad", L("Low ratings", "低分订单数")],
+        ["rate", L("Low rating %", "低分率")],
+        ["delay", L("Late delivery %", "晚到率")],
         ["n", L("Orders", "订单量")],
       ],
       sort,
@@ -1413,7 +1413,7 @@ function sellers() {
             L("Orders", "订单"),
             L("Rated", "有评分"),
             L("Low", "低分"),
-            L("Low rate", "低分率"),
+            L("Low rating %", "低分率"),
             L("Late", "晚到率"),
             ...(cat
               ? ["GMV"]
@@ -1477,7 +1477,7 @@ function lab() {
         L("Scenario assumptions", "模拟参数"),
         sub(
           L(
-            "Cost and benefit are estimates. Olist did not record any outreach.",
+            "The dataset contains no outreach records. Adjust the assumptions below to estimate costs and benefits.",
             "原数据没有客服触达记录。以下成本和效果均为假设。",
           ),
         ) +
@@ -1492,10 +1492,10 @@ function lab() {
               5,
               20,
             ],
-            [L("Relative reduction", "低分相对降幅"), 0, 40, 1, 10],
+            [L("Relative drop in low ratings", "低分相对降幅"), 0, 40, 1, 10],
             [L("Cost per contact", "每次联系成本"), 0, 4, 0.1, 0.5],
             [
-              L("Value per avoided event", "每减少一次低分的价值"),
+              L("Value per low rating avoided", "每减少一次低分的价值"),
               0,
               80,
               1,
@@ -1548,17 +1548,17 @@ function simulate() {
     cost = r.contacts * c;
   $("#result").innerHTML =
     `<div class="value ${avoid * v >= cost ? "good" : "hot"}">${"R$ " + (avoid * v - cost).toFixed(2)}</div>` +
-    sub(L("Hypothetical net value", "假设净收益")) +
+    sub(L("Estimated net benefit", "假设净收益")) +
     table(
       [L("Measure", "指标"), L("Estimate", "估算")],
       [
         [L("Contacts", "联系数"), num(r.contacts)],
-        [L("Observed events", "实际低分事件"), num(r.hits)],
+        [L("Orders with low ratings", "实际低分事件"), num(r.hits)],
         [
           L("Precision / lift", "精确率 / 提升倍数"),
           pct(r.precision) + " / " + r.lift.toFixed(2) + "×",
         ],
-        [L("Avoided events", "预计减少"), avoid.toFixed(1)],
+        [L("Low ratings avoided", "预计减少"), avoid.toFixed(1)],
         [L("Contact spend", "联系成本"), "R$ " + cost.toFixed(2)],
         [
           L("Break-even reduction", "盈亏平衡所需降幅"),
@@ -1667,6 +1667,12 @@ function download() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
+window.addEventListener("hashchange", () => {
+  zh = location.hash === "#zh";
+  if ($("dialog").open) $("dialog").close();
+  render();
+});
+
 function render() {
   document.documentElement.lang = zh ? "zh-CN" : "en";
   $("#tip").hidden = true;
@@ -1677,7 +1683,7 @@ function render() {
     )
     .join("");
   $("#actions").innerHTML =
-    `<button onclick="zh=!zh;location.hash=zh?'zh':'en';render()">${zh ? "English" : "中文"}</button><button aria-label="Toggle theme" onclick="document.body.classList.toggle('dark')">${icon(11)}</button><button class=primary onclick="download()">${icon(10)}CSV</button>`;
+    `<button lang="${zh?'en':'zh-CN'}" onclick="location.hash=zh?'':'zh'">${zh ? "English" : "中文"}</button><button aria-label="Toggle theme" onclick="document.body.classList.toggle('dark')">${icon(11)}</button><button class=primary onclick="download()">${icon(10)}CSV</button>`;
   $("article").innerHTML = [
     overview,
     delivery,

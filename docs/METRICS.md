@@ -1,37 +1,53 @@
-# 指标合同与审计说明
+# Measurement notes
 
-数据源的月度、州和时长均按本地原始时间计算。缺少时区偏移，不猜测 UTC。默认统计已送达且下单到签收非负、预计日存在的订单。所有分组率均先加总分子、分母再相除。没有评分时显示空值。
+[Audit log](../reports/audit.json) · [Field dictionary](DATA_DICTIONARY.md) · [中文](METRICS.zh-CN.md)
 
-|指标|分子或样本|分母及排除项|
+## Which orders count?
+
+Of 99,441 orders, 2,963 lacked delivered status and eight delivered orders lacked an arrival timestamp. The remaining 96,470 include 4,550 orders that took longer than 30 days. Only the analysis of individual delivery stages drops the 189 orders with missing or inconsistent handoff times.
+
+Each order contributes at most one rating to the dashboard. Use the last valid submission, breaking timestamp ties by descending review ID. This removes 551 older submissions from the final-rating view. The prediction target uses all valid submissions. Quality flags can overlap.
+
+| Measure | Calculation | Interpretation |
 |---|---|---|
-|GMV / AOV|商品行 price 加总，BRL|AOV 除以有效订单数，排除运费。GMV 不代表利润、支付额或净收入|
-|MoM|本月 GMV 减上月 GMV|上月为零则缺失。观察边界和零成交月份不用于增长推断|
-|OTD|收货自然日不晚于预计日|96,470 笔有效订单，早到计入|
-|评分覆盖率|按规则取得评分的订单数|同一分组全部有效订单|
-|低分率|最终评分 1–2 星|有有效评分订单。签收后要求最终评价回答时间 ≥ 收货时间。较早的评价不会回填|
-|阶段耗时|交运减下单，签收减交运，单位 24 小时|排除交运缺失或节点倒置的 189 笔。分位数不相加|
-|跨州|卖家州与客户州不同|多卖家州归 Mixed，卖家地址不是实际仓址|
-|复购率|至少两笔有效订单的 customer_unique_id 数量|样本内全部独立买家。不同买家观察期不同|
-|月度留存|第 k 个自然月有订单的买家数|同首购月人数，2018-08 后不可观测留空，已观测无订单计零|
-|RFM|最后购买距样本末次下单日的天数、订单数、商品额|90 天内为近期，频次按一次与多次，金额按买家四分位。非生命周期价值|
-|卖家低分率|低分单数|只归属单一卖家，至少 100 笔有效单，以有效评价为分母。区间为 Wilson 95%|
-|文本命中率|正文去重音、小写后匹配 atras、entreg、prazo、demor、frete、receb 或 transporte|有文字正文的低分订单。含中性词，未做人审，不能当作物流投诉真值|
+| GMV and average order value | Sum item prices in BRL, then divide by eligible orders for AOV | Excludes freight. Payment totals are reconciled separately. |
+| Monthly change | Change in GMV divided by prior-month GMV | Undefined after a zero month. Avoid growth claims at sample boundaries. |
+| On-time delivery | Deliveries by the end of the estimated day divided by eligible deliveries | Compare local calendar dates. |
+| Rating coverage | Rated orders divided by eligible orders in the group | After-delivery ratings require submission at or after arrival. |
+| Low rating share | Orders rated one or two stars divided by rated orders | Leave empty if no orders were rated. Pool counts before dividing. |
+| Dispatch and transit | Purchase to handoff and handoff to arrival, in 24-hour days | Compute each percentile independently. |
+| Interstate shipment | Registered seller state differs from buyer state | Multiple origin states form a separate group. |
+| Repeat purchase | Buyers with at least two eligible orders divided by distinct buyers | Identify buyers by customer_unique_id. Follow-up varies. |
+| Monthly retention | Buyers returning in month k divided by first observed purchase cohort size | Leave months after August 2018 blank. Measured inactivity is zero. |
+| Recency, frequency, monetary value | Days since last purchase at sample end, order count and item spend | Split at 90 days, one vs. multiple purchases and spend quartiles. |
+| Seller low ratings | Low ratings divided by rated single-seller orders | Require 100 eligible orders. Report Wilson 95% intervals. |
+| Delivery terms | Written low reviews matching a keyword divided by written low reviews | Lowercase, strip accents and match atras, entreg, prazo, demor, frete, receb or transporte. A match can be neutral. |
 
-## 抽样与统计解释
+## Comparing similar delivery times
 
-原始 99,441 笔，非送达状态 2,963 笔，另有 8 笔缺少签收。保留 4,550 笔超过 30 天的长尾。9 表候选键失败即停止。地理前缀非唯一，先求坐标中位数。551 条较早有效评价从最终评分快照移出，全部评价仍参与风险标签。审计条件可能重叠，不能累加。
+Group orders by calendar days from purchase to arrival. Retain groups with at least 20 rated orders on each side of the promised date. Weight both groups by the pooled share of orders in each retained stratum. Subtract the weighted on-time rate of low ratings from the corresponding late rate.
 
-按从下单到签收相隔自然天数分层，每层至少 20 笔晚到评分和 20 笔准时评分。以层内两组合计人数占比 w 为共同权重，分别加权两组低分率。差值为晚到减准时。独立二项近似方差为两组各层 w²p(1-p)/n 之和，95% 区间取 ±1.96 个标准误。总体差 25.97 pp（22.64–29.29），签收后 4.30 pp（1.17–7.44）。两次分析保留 35 和 32 个分层，不是同一人群。原始列联表卡方均 p < 0.001，CSV 的 0 是数值下溢。未校正重复买家、卖家聚类和多重比较。控制配送天数不能排除地区、品类、月份、选择偏差或评价机制影响。
+| Review sample | Strata | Orders | Difference in percentage points | Approximate 95% interval |
+|---|---:|---:|---:|---:|
+| All final ratings | 35 | 77,601 | 25.97 | 22.64 to 29.29 |
+| At or after arrival | 32 | 74,270 | 4.30 | 1.17 to 7.44 |
 
-## 预警与时间切分
+For each group and stratum, sum the variance contributions w²p(1−p)/n and use ±1.96 standard errors. The unadjusted contingency tests both yield p < 0.001. A reported zero reflects numerical underflow. The intervals assume independent observations and do not account for clustering by buyer or seller or multiple testing. The two samples differ. Region, product mix, season and review selection may explain part of the association.
 
-- 预计日前一天 00:00 评分。已下单、无更早评价、尚无更早收货的所有订单均入选，包含无签收和可能已取消订单。历史状态缺少变更时间，不能拿最终状态代替实时信息。
-- 目标为其后 30 天内出现至少一个低分事件。未评分表示无记录事件，不能当满意。特征为订单年龄、截至当时的交运状态和间隔、商品件数及金额、运费、买卖双方州、品类、线路、星期。假设静态订单属性在预测时可得。交运未发生记 -1，不使用未来到货或评分。独热列只在训练集确定。
-- 截点早于 2018-05-01 训练，5 月隔离，2018 年 6–8 月留出。固定参数，不以测试集选阈值。主要评估 AP、AUC、Brier 和固定预算覆盖率。LightGBM 原生 TreeSHAP 按原字段合并独热贡献后求平均绝对值，单位为对数胜算。前两项为交运后时间（含未交运标识）和订单年龄，不能解释为干预效应。
-- 队列按整段留出期排序，预算向上取整。457 笔中 271 笔出现低分，精确率 59.30%，覆盖率 35.75%。不是每天按固定容量排队的线上模拟。模型只评估风险排序，不估计个体处理效应。
+## Predicting low ratings
 
-## 业务试验
+Score at midnight one day before the estimated date. Include orders already placed with no earlier delivery or review. Cancellation timestamps are unavailable, so a live pilot must separately exclude canceled orders. A positive outcome means any low rating in the next 30 days. No review means no recorded event.
 
-默认假设每次通知 R$0.50、每避免一次低分价值 R$20。净值 = 历史命中数 × 相对降幅 × 假设价值 − 联系人数 × 单次成本。0%、5%、10%、20% 分别得到 −228.50、42.50、313.50、855.50 BRL。盈亏平衡降幅 4.22%。未计系统建设和重复触达成本。
+Features include order age, handoff status and elapsed time since handoff, units, price, freight, state pair, route, category and weekday. Use −1 for time since handoff if none has been recorded. Assume static attributes were available at scoring. Fit category columns on training data only.
 
-试验前重新校准近期流量，排除已取消或已联系的订单。在当日高风险队列按买家随机 1:1 分配常规服务与主动通知，按州和风险分层，仅纳入每位买家第一笔合格订单。主要终点为 30 天内发生低分的买家比例，按随机分组分析。同步监测评分提交率、投诉、退订、重复联系、履约率和单位成本，防止通过降低响应率制造改善。以 59.30% 降至 53.37%、双侧 5%、80% 功效估计每组 1,097 人。历史前 20% 仅 457 笔，不能据此宣称试验成功。若取消率、评分机制或人群构成变化，重新估算样本量。等待观察窗成熟后再评估净值和置信区间。
+Training ends in April 2018. May separates the label window from the June–August test period. Compare average precision, ROC AUC, Brier loss and recall at a fixed outreach budget. TreeSHAP contributions are summed across encoded columns for each original feature before averaging absolute log-odds contributions. They describe predictions, not treatment effects.
+
+The top 457 of 2,283 orders covered 271 of 758 events, giving 59.30% precision and 35.75% recall. Ranking covers the full test period. Daily capacity limits would require a separate evaluation.
+
+## Testing the outreach decision
+
+Assume R$0.50 per contact and R$20 per avoided low rating. Net benefit equals observed events in the selected group times the assumed relative reduction times the assigned value, less total contact costs. Reductions of 0%, 5%, 10% and 20% yield −R$228.50, R$42.50, R$313.50 and R$855.50. Break-even is 4.22%. None of these amounts represents observed revenue.
+
+For a pilot, recalibrate on recent orders and exclude prior contacts and cancellations. Randomize the first eligible order per buyer equally between normal service and a proactive update, stratifying by state and risk. Analyze buyers as assigned after 30 days. Monitor review coverage, complaints, opt-outs, repeat contacts, delivery performance and cost.
+
+A decline from 59.30% to 53.37% requires about 1,097 buyers per arm at 80% power and a two-sided 5% level. The historical queue of 457 orders is too small for that comparison. Recalculate sample size if the review process or buyer mix changes.
