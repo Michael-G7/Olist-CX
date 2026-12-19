@@ -5,7 +5,7 @@ let zh = location.hash === "#zh",
   year = "",
   state = "",
   post = false,
-  metric = "n",
+  metric = "rates",
   sort = "bad",
   size = 100,
   cat = false;
@@ -23,40 +23,30 @@ const L = (en, cn) => (zh ? cn : en),
       : x >= 1000
         ? (x / 1000).toFixed(1) + "k"
         : num(x);
-const paths = [
-  "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
-  "M2 5h13v12H8 M4 17H2 M15 9h4l3 4v4h-2 M15 17h1 M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  "M16 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4q6 3 0 7 M18 14q4 1 4 6",
-  "M4 10v11h16V10 M2 9l2-6h16l2 6q-2 5-7 0-3 5-6 0-4 5-7 0 M9 21v-6h6v6",
-  "M9 3h6 M10 3v6L3 20q0 1 2 1h14q2 0 2-1L14 9V3 M7 14h10",
-  "M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1z M12 5v16",
-  "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 5l9 5",
-  "M3 5h18v14H3z M3 10h18 M7 15h4",
-  "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2",
-  "M3 4h18v13H9l-6 4z M7 9h10 M7 13h6",
-  "M12 3v12m-5-5 5 5 5-5 M3 15v5h18v-5",
-  "M21 13A9 9 0 1 1 11 3Q9 15 21 13Z",
-  "M3 12a9 9 0 1 1 3 7M3 5v7h7",
-];
+const paths = {
+  10: "M12 3v12m-5-5 5 5 5-5 M3 15v5h18v-5",
+  11: "M21 13A9 9 0 1 1 11 3Q9 15 21 13Z",
+  12: "M3 12a9 9 0 1 1 3 7M3 5v7h7",
+};
 const icon = (i) =>
   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 const titles = () =>
   zh
     ? [
-        "经营总览",
+        "总览",
         "履约与评价",
         "客户复购",
         "卖家与品类",
-        "策略实验室",
+        "客服成本测算",
         "数据与口径",
       ]
     : [
         "Overview",
-        "Delivery & CX",
+        "Fulfillment",
         "Customers",
         "Sellers",
-        "Strategy lab",
-        "Methodology",
+        "Outreach",
+        "Methods",
       ];
 const labels = () =>
   zh
@@ -71,7 +61,7 @@ const title = (a, b, tools = "") =>
   grid = (a, b, eq = false) =>
     `<div class="grid ${eq ? "equal" : ""}">${a + b}</div>`,
   metricCard = (i, name, val, foot, svg = "") =>
-    `<div class=metric><div class=label><i>${icon(i)}</i>${name}</div>${svg}<div class=value>${val}</div><small>${foot}</small></div>`,
+    `<div class=metric><div class=label>${name}</div>${svg}<div class=value>${val}</div><small>${foot}</small></div>`,
   cards = (items) =>
     "<div class=metrics>" +
     items.map((x) => metricCard(...x)).join("") +
@@ -121,54 +111,9 @@ function spark(rows, k, color) {
     .join(" ");
   return `<svg class=spark viewBox="0 0 80 30" aria-hidden="true"><path d="${path} V30 H0Z" fill="${color}" opacity=".09"/><path d="${path}" stroke="${color}" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>`;
 }
-function trend(rows) {
-  const w = innerWidth < 580 ? 350 : innerWidth < 1300 ? 480 : 620,
-    h = 236,
-    l = 48,
-    r = 14,
-    b = 30,
-    t = 16,
-    width = w - l - r,
-    height = h - t - b;
-  const v = rows.map((x) => x[metric]),
-    max =
-      Math.ceil(
-        (Math.max(...v) * 1.045 || 1) /
-          Math.pow(10, Math.floor(Math.log10(Math.max(...v) || 1))),
-      ) * Math.pow(10, Math.floor(Math.log10(Math.max(...v) || 1)));
-  const step = width / rows.length,
-    X = (i) => l + step * (i + 0.5),
-    Y = (v) => h - b - (height * v) / max;
-  const path = v.map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(" ");
-  const f = (x) => (metric == "gmv" ? money(x) : num(x));
-  const peak = v.indexOf(Math.max(...v));
-  let svg = `<svg class=chart viewBox="0 0 ${w} ${h}" aria-label="${L("Monthly trend", "按月趋势")}"><defs><linearGradient id="a" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--a)" stop-opacity=".27"/><stop offset="1" stop-color="var(--a)" stop-opacity=".015"/></linearGradient></defs>`;
-  for (let j = 0; j <= 4; j++) {
-    let y = Y((max * j) / 4);
-    svg += `<path d="M${l},${y}H${w - r}" stroke="var(--border)" stroke-dasharray="4 4"/><text x="${l - 8}" y="${y + 4}" text-anchor="end">${short((max * j) / 4)}</text>`;
-  }
-  svg += `<path d="${path}V${h - b}H${X(0)}Z" fill="url(#a)"/><path d="${path}" fill="none" stroke="var(--a)" stroke-width="3" stroke-linejoin="round"/>`;
-  const stride = Math.ceil(rows.length / (w > 500 ? 7 : 4));
-  rows.forEach((d, i) => {
-    const tooltip = `${d.key} · ${num(d.n)} ${L("orders", "单")}&#10;GMV  ${money(d.gmv)}&#10;${L("On time", "准时率")}  ${pct(d.otd)}&#10;${L("Low ratings", "低分率")}  ${pct(d.rate)}`;
-    svg += `<g role="button" tabindex="0" aria-label="${d.key}" onclick="drill('ym','${d.key}')" data-tip="${tooltip}"><circle cx="${X(i)}" cy="${Y(v[i])}" r="${i == peak ? 5 : 3.5}" fill="var(--card)" stroke="var(--a)" stroke-width="2.5"/><rect x="${X(i) - step / 2}" y="0" width="${step}" height="${h - b}" fill="transparent"/>${i % stride == 0 ? `<text text-anchor="middle" x="${X(i)}" y="${h - 5}">${d.key.slice(2).replace("-", "/")}</text>` : ""}</g>`;
-  });
-  return (
-    svg +
-    "</svg>" +
-    sub(
-      L("Peak", "最高") +
-        " · " +
-        rows[peak].key +
-        " · " +
-        f(v[peak]) +
-        "　" +
-        L("Select a month for details", "点击月份查看明细"),
-    )
-  );
-}
 function show(html) {
   $("#details").innerHTML = html;
+  $("#tip").hidden = true;
   $("dialog").showModal();
 }
 function drill(k, key) {
@@ -211,21 +156,6 @@ function drill(k, key) {
       ),
   );
 }
-function bands(a) {
-  return panel(
-    L("Low ratings by delay", "延迟与低分率"),
-    sub(L("1–2 stars among rated orders", "1–2 星订单占有效评分订单的比例")) +
-      labels()
-        .map((label, i) => {
-          let s = totals(a.filter((d) => d.band == i));
-          return `<button class=band onclick="drill('band',${i})" data-tip="${num(s.bad)} / ${num(s.rated)} · ${L("coverage", "覆盖率")} ${pct(s.rated / s.n)}"><span class=row>${label}<strong>${pct(s.rate, 2)}</strong></span><span class=track><span style="width:${100 * (s.rate || 0)}%;background:${["var(--a)", "#efb351", "#f48752", "#dc6148"][i]}"></span></span></button>`;
-        })
-        .join("") +
-      sub(
-        L("Select a bar for the state breakdown.", "点击条形图查看各州贡献。"),
-      ),
-  );
-}
 function filters() {
   return (
     select(
@@ -258,104 +188,269 @@ function filters() {
     `<button title="Reset" aria-label="Reset" onclick="year=state='';post=false;render()">${icon(12)}</button>`
   );
 }
+
+function month(key, long = false) {
+  const [y, m] = key.split("-");
+  return zh
+    ? y + " 年 " + Number(m) + " 月"
+    : new Date(+y, +m - 1, 1).toLocaleString("en-US", {
+        year: "numeric",
+        month: long ? "long" : "short",
+      });
+}
+function trend(rows) {
+  const small = innerWidth < 620,
+    w = small ? 360 : 680,
+    h = small ? 232 : 256,
+    left = small ? 41 : 52,
+    right = 16,
+    bottom = h - 35,
+    top = 26;
+  const double = metric === "rates";
+  const lines = double
+    ? [
+        [
+          L("Late delivery rate", "晚到率"),
+          rows.map((r) => r.late / r.n),
+          "var(--red)",
+        ],
+        [L("1–2 star share", "低分率"), rows.map((r) => r.rate), "var(--blue)"],
+      ]
+    : [
+        [
+          metric === "gmv"
+            ? L("Item GMV (R$)", "商品交易额 (R$)")
+            : metric === "n"
+              ? L("Orders", "订单量")
+              : L("Late orders", "晚到单量"),
+          rows.map((r) => r[metric]),
+          "var(--blue)",
+        ],
+      ];
+  const max = Math.max(
+    0,
+    ...lines.flatMap((l) => l[1]).filter(Number.isFinite),
+  );
+  const step = double
+    ? max <= 0.25
+      ? 0.05
+      : max <= 0.5
+        ? 0.1
+        : 0.2
+    : Math.pow(10, Math.floor(Math.log10(max / 4 || 1)));
+  const scale = double
+    ? Math.max(1, Math.ceil(max / step)) * step
+    : Math.max(1, Math.ceil(max / (4 * step))) * 4 * step;
+  const ticks = double ? Math.round(scale / step) : 4;
+  const col = (w - left - right) / rows.length,
+    X = (i) => left + col * (i + 0.5),
+    Y = (v) => bottom - ((bottom - top) * v) / scale;
+  let svg = `<svg class=chart viewBox="0 0 ${w} ${h}" aria-label="${L("Monthly trend", "月度趋势")}">`;
+  for (let j = 0; j <= ticks; j++) {
+    const v = (j * scale) / ticks;
+    svg += `<path d="M${left} ${Y(v)}H${w - right}" stroke="var(--border)"/><text x="${left - 9}" y="${Y(v) + 4}" text-anchor="end">${double ? pct(v, 0) : short(v)}</text>`;
+  }
+  const values = lines[0][1],
+    peak = values.indexOf(Math.max(...values));
+  const px = X(peak),
+    py = Y(values[peak]);
+  svg += `<path d="M${px} ${py} V${bottom}" stroke="${lines[0][2]}" stroke-dasharray="3 4" opacity=".6"/>`;
+  for (const [label, series, c] of lines) {
+    let d = "",
+      gap = true;
+    series.forEach((v, i) => {
+      if (!Number.isFinite(v)) {
+        gap = true;
+        return;
+      }
+      d += (gap ? "M" : "L") + X(i) + " " + Y(v);
+      gap = false;
+    });
+    if (!double)
+      svg += `<path d="${d}V${bottom}H${X(0)}Z" fill="${c}" opacity=".07"/>`;
+    svg += `<path d="${d}" stroke="${c}" stroke-width="2.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+    series.forEach((v, i) => {
+      if (Number.isFinite(v))
+        svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="${peak === i ? 4.5 : 2.7}" stroke="var(--card)" stroke-width="1.3" fill="${c}"/>`;
+    });
+  }
+  const label = double ? pct(values[peak]) : short(values[peak]);
+  const dx = px > w * 0.65 ? -6 : 6;
+  svg += `<text x="${px + dx}" y="${Math.max(
+    14,
+    Math.min(
+      py,
+      ...lines
+        .map((l) => l[1][peak])
+        .filter(Number.isFinite)
+        .map(Y),
+    ) - 14,
+  )}" text-anchor="${dx < 0 ? "end" : "start"}" style="fill:${lines[0][2]};stroke:var(--card);stroke-width:5;paint-order:stroke;font-weight:700">${label}</text>`;
+  const stride = Math.max(1, Math.ceil(rows.length / (small ? 4 : 7)));
+  rows.forEach((r, i) => {
+    const tooltip =
+      month(r.key) +
+      "&#10;" +
+      L("Orders", "订单量") +
+      "   " +
+      num(r.n) +
+      "&#10;GMV   " +
+      money(r.gmv) +
+      "&#10;" +
+      L("Late", "晚到") +
+      "   " +
+      num(r.late) +
+      "  (" +
+      pct(r.late / r.n) +
+      ")&#10;" +
+      L("Low ratings", "低分") +
+      "   " +
+      num(r.bad) +
+      " / " +
+      num(r.rated) +
+      "  (" +
+      pct(r.rate) +
+      ")";
+    const tick = zh
+      ? r.key.slice(2).replace("-", "/")
+      : month(r.key).replace(" 20", " ’");
+    svg += `<g role="button" aria-label="${r.key}" tabindex="0" data-tip="${tooltip}" onclick="drill('ym','${r.key}')"><rect width="${col}" height="${bottom}" x="${X(i) - col / 2}" fill="transparent"/>${i % stride ? "" : `<text x="${X(i)}" y="${h - 9}" text-anchor="middle">${tick}</text>`}</g>`;
+  });
+  return (
+    `<div class=legend>${lines.map(([t, v, c]) => "<span>" + dot(c) + t + "</span>").join("")}<small>${rows[0].key + " – " + rows.at(-1).key}</small></div>` +
+    svg +
+    "</svg>"
+  );
+}
+function bands(a) {
+  const groups = labels().map((label, i) =>
+    totals(a.filter((d) => d.band == i)),
+  );
+  const bars = groups
+    .map(
+      (s, i) =>
+        `<button class=band onclick="drill('band',${i})" ${s.n ? "" : "disabled"} data-tip="${L("Low ratings", "低分")} ${num(s.bad)} / ${num(s.rated)}&#10;${L("Coverage", "评分覆盖率")} ${pct(s.rated / s.n)}"><span class=row><span>${labels()[i]} <small>${num(s.rated)} ${L("rated", "笔评分")}</small></span><strong>${pct(s.rate, 2)}</strong></span><span class=track><span style="width:${100 * (s.rate || 0)}%;background:var(--blue)"></span></span></button>`,
+    )
+    .join("");
+  return panel(
+    L("Low ratings by arrival time", "不同送达时间的低分率"),
+    sub(
+      L(
+        "One or two stars, as a share of rated orders",
+        "低分指 1–2 星，分母为各组有评分的订单",
+      ),
+    ) + bars,
+  );
+}
 function overview() {
   const a = slice(),
     s = totals(a),
-    m = split(a, "ym"),
-    trendMonths = m.filter((r) => year == "2016" || r.key >= "2017");
-  if (!trendMonths.length) trendMonths.push(...m);
+    m = split(a, "ym");
+  const active = m.filter((r) => year === "2016" || r.key >= "2017"),
+    rows = active.length ? active : m;
   const head = title(
-    L("Marketplace overview", "平台经营总览"),
+    L("Delivery & reviews", "配送与买家评价"),
     L(
-      "Delivered orders by purchase date · Brazil",
-      "按下单日期统计的已送达订单 · 巴西",
+      "Brazil · Delivered orders by purchase date",
+      "巴西 · 按下单日期统计已送达订单",
     ),
     filters(),
   );
   if (!a.length)
     return (
       head +
-      note(
-        L(
-          "No eligible deliveries. Reset the filters.",
-          "该组合没有有效订单，请重置筛选。",
-        ),
-      )
+      note(L("No deliveries in this selection.", "所选范围没有已送达的订单。"))
     );
-  let late = a.filter((x) => x.band > 0),
-    before = sum(late, "rated") - sum(late, "after_n"),
-    base = sum(late, "rated"),
-    share = before / base;
-  const byState = split(a, "dest")
+  const late = a.filter((r) => r.band > 0),
+    rated = sum(late, "rated"),
+    after = sum(late, "after_n"),
+    before = rated - after;
+  const states = split(a, "dest")
     .sort((x, y) => y.late - x.late)
     .slice(0, 6);
+  const worst = rows.reduce((x, y) => (x.late >= y.late ? x : y));
+  const largest = rows.reduce((x, y) => (x.n >= y.n ? x : y));
+  const separate = largest.key !== worst.key;
+  const lead = worst.late
+    ? L(
+        `${month(worst.key, true)} had the most late deliveries (${num(worst.late)} of ${num(worst.n)}).` +
+          (separate
+            ? ` Order volume peaked in ${month(largest.key, true)}.`
+            : ""),
+        (separate ? `订单量最高的是 ${month(largest.key)}。` : "") +
+          `${month(worst.key)}的晚到订单最多，${num(worst.n)} 单中有 ${num(worst.late)} 单晚到。`,
+      )
+    : L(
+        "All orders in the chart arrived on time.",
+        "图示月份的订单均准时送达。",
+      );
+  const picker = select(
+    "Metric",
+    [
+      ["rates", L("Rates", "比率")],
+      ["n", L("Orders", "订单量")],
+      ["gmv", "GMV (R$)"],
+      ["late", L("Late orders", "晚到单量")],
+    ],
+    metric,
+    "metric=this.value",
+  );
+  const monthly = panel(
+    L("Monthly performance", "月度表现"),
+    trend(rows) + sub(lead),
+    picker,
+  );
+  const reviewText = rated
+    ? L(
+        `Of ${num(rated)} rated late orders, ${num(before)} received their final rating before delivery. Restricting the sample to reviews submitted after arrival leaves ${num(after)}. `,
+        `${num(rated)} 笔有评分的晚到订单中，${num(before)} 笔在签收前就已提交最终评分。只看签收后的评价，样本就只剩 ${num(after)} 笔。`,
+      )
+    : L("No rated late orders in this selection.", "晚到订单没有有效评分。");
   return (
     head +
     cards([
       [
         6,
-        L("Orders", "有效订单"),
+        L("Delivered orders", "已送达订单"),
         num(s.n),
-        num(s.late) + L(" late", " 笔晚到"),
-        spark(m, "n", "var(--a)"),
+        num(s.late) + L(" late", " 单晚到"),
+        spark(rows, "n", "var(--sub)"),
       ],
       [
         7,
         L("Item GMV", "商品交易额"),
         "R$ " + short(s.gmv),
-        "AOV " + money(s.aov),
-        spark(m, "gmv", "var(--blue)"),
+        L("Avg. order ", "客单价 ") + money(s.aov),
+        spark(rows, "gmv", "var(--sub)"),
       ],
       [
         8,
-        L("On-time delivery", "准时交付率"),
+        L("On time", "准时率"),
         pct(s.otd, 2),
-        num(s.n - s.late) + L(" on time", " 笔准时"),
-        spark(m, "otd", "var(--a)"),
+        num(s.n - s.late) + L(" orders", " 单准时"),
+        spark(rows, "otd", "var(--sub)"),
       ],
       [
         9,
-        L("Low rating rate", "低分率"),
+        L("1–2 star share", "低分率"),
         pct(s.rate, 2),
         num(s.bad) + " / " + num(s.rated) + L(" rated", " 笔评分"),
-        spark(m, "rate", "var(--red)"),
+        spark(rows, "rate", "var(--blue)"),
       ],
     ]) +
+    grid(monthly, bands(a)) +
     grid(
       panel(
-        L("Monthly trend", "月度趋势"),
-        sub(
-          L("Active months", "有订单月份") +
-            " · " +
-            trendMonths[0].key +
-            " – " +
-            trendMonths.at(-1).key,
-        ) + trend(trendMonths),
-        select(
-          "Metric",
-          [
-            ["n", L("Orders", "订单")],
-            ["gmv", "GMV (R$)"],
-            ["late", L("Late orders", "晚到订单")],
-          ],
-          metric,
-          "metric=this.value",
-        ),
-      ),
-      bands(a),
-    ) +
-    grid(
-      panel(
-        L("Where late orders concentrate", "晚到订单集中在哪些州"),
+        L("Late orders by destination", "晚到订单最多的收货州"),
         table(
           [
             L("State", "收货州"),
             L("Orders", "订单"),
             L("Late", "晚到"),
             L("On time", "准时率"),
-            L("Low rating", "低分率"),
+            L("1–2 star share", "低分率"),
           ],
-          byState.map((r) => [
+          states.map((r) => [
             `<button class=link onclick="drill('dest','${r.key}')">${r.key}</button>`,
             num(r.n),
             num(r.late),
@@ -363,36 +458,26 @@ function overview() {
             pct(r.rate),
           ]),
         ),
-        `<button class=link onclick="go(1)">${L("View delivery", "查看履约")}</button>`,
+        `<button class=link onclick="go(1)">${L("Compare routes", "查看线路表现")}</button>`,
       ),
       panel(
-        L("When did buyers rate?", "买家何时评分？"),
-        sub(L("Late orders · all review times", "晚到订单 · 所有评分时间")) +
-          `<div class="flex ringbox"><div class=ring style="background:conic-gradient(var(--heat) ${100 * (share || 0)}%,var(--a) 0)"><b>${pct(share)}</b></div><div><p>${dot("var(--heat)") + L("Before arrival", "签收前")} <b>${num(before)}</b></p><p>${dot("var(--a)") + L("After arrival", "签收后")} <b>${num(base - before)}</b></p></div></div>` +
-          note(
-            L(
-              "Switch to after-delivery ratings to see how the sample changes.",
-              "切换至签收后评分，比较低分率及样本量变化。",
-            ),
-          ),
+        L("Reviews before arrival", "签收前的评价"),
+        `<div class=story><strong>${pct(before / rated)}</strong><p>${reviewText}</p>${rated ? `<button class=link onclick="post=!post;render()">${post ? L("Include all ratings", "恢复所有评分") : L("Compare post-delivery ratings", "只看签收后评分")}</button>` : ""}</div>`,
       ),
     )
   );
 }
 
 const only = () =>
-  L(
-    "Full study sample · independent of overview filters",
-    "全量样本 · 不受总览筛选影响",
-  );
+  L("Brazil, 2016–2018 · Full sample", "巴西，2016–2018 年 · 全量样本");
 function delivery() {
   const g = D.standardized;
   return (
     title(L("Delivery & experience", "履约与评价"), only()) +
     panel(
       L(
-        "How much does the rating gap change?",
-        "评价时间对低分率差距有什么影响？",
+        "Low ratings at the same delivery speed",
+        "同样的配送天数，晚到订单多了多少低分？",
       ),
       sub(
         L(
@@ -478,7 +563,10 @@ function delivery() {
             L("Freight P50", "运费 P50"),
           ],
           D.stages.map((r) => [
-            r.lane,
+            L(
+              r.lane,
+              { Local: "同州", Interstate: "跨州", Mixed: "多州发货" }[r.lane],
+            ),
             num(r.n),
             pct(r.otd),
             ...[r.prep50, r.p50, r.p90, r.p95, r.freight].map((v) =>
@@ -545,7 +633,7 @@ function customers() {
               ...[1, 2, 3, 4, 5, 6].map((i) => {
                 let v = c.find((x) => x.cohort == r.cohort && x.age == i);
                 return v
-                  ? `<span data-tip="${v.active} / ${v.n}" style="display:block;padding:6px;background:rgba(10,180,154,${Math.min(0.8, v.retention * 75)})">${pct(v.retention, 2)}</span>`
+                  ? `<span data-tip="${v.active} / ${v.n}" style="display:block;padding:6px;background:rgba(67,119,200,${Math.min(0.5, v.retention * 60)})">${pct(v.retention, 2)}</span>`
                   : "—";
               }),
             ]),
@@ -563,16 +651,20 @@ function customers() {
       ) +
         table(
           [
-            L("Segment", "分组"),
-            "R",
-            "M",
+            L("Frequency", "购买次数"),
+            L("Last order", "最近购买"),
+            L("Spend", "消费分位"),
             L("Buyers", "买家"),
             L("Orders", "订单"),
             "GMV",
           ],
           D.rfm.map((r) => [
-            r.segment,
-            r.recency_band,
+            zh ? (r.segment === "Repeat" ? "复购" : "仅一次") : r.segment,
+            zh
+              ? r.recency_band === "Recent"
+                ? "近期"
+                : "较早"
+              : r.recency_band,
             "Q" + r.spend_quartile,
             num(r.buyers),
             num(r.orders),
@@ -608,7 +700,7 @@ function sellers() {
     select(
       "Sort",
       [
-        ["bad", L("Low count", "低分量")],
+        ["bad", L("Low count", "低分订单数")],
         ["rate", L("Low rate", "低分率")],
         ["delay", L("Late rate", "晚到率")],
         ["n", L("Orders", "订单量")],
@@ -617,9 +709,17 @@ function sellers() {
       "sort=this.value",
     );
   return (
-    title(L("Seller performance", "卖家表现"), only(), tools) +
+    title(
+      cat
+        ? L("Product categories", "品类表现")
+        : L("Seller performance", "卖家表现"),
+      only(),
+      tools,
+    ) +
     panel(
-      L("Review priorities", "优先排查对象"),
+      cat
+        ? L("Category breakdown", "品类明细")
+        : L("Seller breakdown", "卖家明细"),
       sub(
         cat
           ? L(
@@ -639,7 +739,9 @@ function sellers() {
             L("Low", "低分"),
             L("Low rate", "低分率"),
             L("Late", "晚到率"),
-            ...(cat ? ["GMV"] : ["95% CI", L("Handoff P50", "交运前中位数")]),
+            ...(cat
+              ? ["GMV"]
+              : ["95% CI", L("Median dispatch time", "交运前中位耗时")]),
           ],
           a.map((r) => [
             cat
@@ -678,13 +780,18 @@ function lab() {
         6,
         L("Test orders", "测试订单"),
         num(m.test),
-        L("At-risk proxy", "待签收代理样本"),
+        L("Awaiting delivery and review", "未签收且未评价"),
       ],
-      [9, L("Low reviews", "低分事件"), num(m.events), pct(m.prevalence)],
+      [
+        9,
+        L("1–2 star reviews", "出现低分的订单"),
+        num(m.events),
+        pct(m.prevalence),
+      ],
       [0, "ROC AUC", m.auc.toFixed(3), "LightGBM"],
       [
         4,
-        "Average precision",
+        L("Average precision", "平均精确率"),
         m.ap.toFixed(3),
         L("Baseline", "基线") + " " + m.prevalence.toFixed(3),
       ],
@@ -694,12 +801,21 @@ function lab() {
         L("Scenario assumptions", "模拟参数"),
         sub(
           L(
-            "Change the inputs to test break-even conditions.",
-            "改变假设，检查盈亏平衡条件。",
+            "Cost and benefit are estimates. Olist did not record any outreach.",
+            "原数据没有客服触达记录。以下成本和效果均为假设。",
           ),
         ) +
           [
-            [L("Contact top", "联系高风险订单前"), 5, 100, 5, 20],
+            [
+              L(
+                "Share contacted, highest risk first",
+                "联系比例（按风险从高到低）",
+              ),
+              5,
+              100,
+              5,
+              20,
+            ],
             [L("Relative reduction", "低分相对降幅"), 0, 40, 1, 10],
             [L("Cost per contact", "每次联系成本"), 0, 4, 0.1, 0.5],
             [
@@ -720,7 +836,7 @@ function lab() {
       true,
     ) +
     panel(
-      L("Time-based validation", "按时间留出验证"),
+      L("Performance on June–August orders", "6–8 月订单上的模型表现"),
       table(
         ["Model", "Train", "Test", "ROC AUC", "Average precision", "Brier ↓"],
         D.model.map((m) => [
@@ -793,7 +909,7 @@ function methodology() {
         table(
           [L("Scope", "口径"), "N"],
           [
-            [L("Raw orders", "原始订单"), num(s.orders)],
+            [L("Orders received", "原始订单"), num(s.orders)],
             [L("Not delivered", "未送达状态"), num(d.excluded_status)],
             [L("Missing arrival", "缺失签收时间"), num(d.missing_arrival)],
             [L("Eligible orders", "有效订单"), num(s.eligible)],
@@ -812,12 +928,12 @@ function methodology() {
       ),
       panel(
         L("Counting rules", "计算方式"),
-        `<div class=note>${(zh ? ["每单一行。GMV 为商品金额，不含运费，AOV 为每单 GMV。运费不代表物流成本。", "以当地自然日比较签收与预计日期，当天算准时。跨州用卖家登记州和买家州近似。", "评价取每单最后一次有效提交，1–2 星为低分。签收后口径不回填缺失评分。", "趋势默认展示 2017 年起有有效订单的月份。总览包含 2016 年零散样本。卡片小图为筛选后的月度趋势。"] : ["One row per order. GMV excludes freight. AOV is GMV per order. Freight is a charge, not a cost estimate.", "On time means arrival by the end of the estimated date. Seller state approximates origin.", "Use the last valid rating per order. Low = 1–2 stars. Unrated orders stay out of rating denominators.", "The main trend defaults to active months from 2017. Totals and sparklines include sparse 2016 activity."]).map((v) => "<p>" + v + "</p>").join("")}</div>`,
+        `<div class=note>${(zh ? ["每单一行。GMV 为商品金额，不含运费，AOV 为每单 GMV。运费不代表物流成本。", "以当地自然日比较签收与预计日期，当天算准时。跨州用卖家登记州和买家州近似。", "评价取每单最后一次有效提交，1–2 星为低分。签收后口径不回填缺失评分。", "趋势默认展示 2017 年起有有效订单的月份。总览包含 2016 年零散样本。指标旁的小图与月度折线图使用同一时段。"] : ["One row per order. GMV excludes freight. AOV is GMV per order. Freight is a charge, not a cost estimate.", "On time means arrival by the end of the estimated date. Seller state approximates origin.", "Use the last valid rating per order. Low = 1–2 stars. Unrated orders stay out of rating denominators.", "The main trend defaults to active months from 2017. Totals include sparse 2016 activity. Sparklines follow the chart period."]).map((v) => "<p>" + v + "</p>").join("")}</div>`,
       ),
       true,
     ) +
     panel(
-      L("Decision limits", "决策边界"),
+      L("Model scope", "模型适用范围"),
       `<div class=note><p>${L("Score orders with no recorded delivery or prior rating at midnight one day before ETA. Historical cancellation times are missing. Exclude canceled orders in a live pilot. Target: any 1–2 star review in the following 30 days.", "预计送达日前一天零点，对尚无签收和评价记录的订单打分。缺少取消时间，线上试验需另排除已取消订单。目标为未来 30 天内出现低分。")}</p><p>${L("Training ends in April 2018. May separates training labels from the test set. Simulation assumes the selected orders are reachable and uses illustrative BRL values.", "训练截至 2018 年 4 月，5 月用于隔离标签窗口。模拟假定可联系选中订单，金额仅供情景分析。")}</p></div>`,
       "",
       true,
@@ -881,18 +997,11 @@ function render() {
   $("nav").innerHTML = titles()
     .map(
       (v, i) =>
-        (i == 0
-          ? "<small>" + L("Analytics", "分析") + "</small>"
-          : i == 4
-            ? "<small>" + L("Workspace", "工作区") + "</small>"
-            : "") +
-        `<button class="${page == i ? "on" : ""}" onclick="go(${i})">${icon(i)}${v}</button>`,
+        `<button class="${page === i ? "on" : ""}" aria-current="${page === i ? "page" : "false"}" onclick="go(${i})">${v}</button>`,
     )
     .join("");
-  $("#bottom").innerHTML =
-    `<small>${L("Dataset", "数据源")}</small>Olist Brazil<br>2016 – 2018 · BRL`;
-  $("header").innerHTML =
-    `<div class="crumb flex"><span class=label>${L("Analytics", "数据分析")}</span> / ${titles()[page]}</div><div class=flex><button onclick="zh=!zh;render()">${zh ? "English" : "中文"}</button><button aria-label="Toggle theme" onclick="document.body.classList.toggle('dark')">${icon(11)}</button><button class=primary onclick="download()">${icon(10)}${L("Export CSV", "导出 CSV")}</button></div>`;
+  $("#actions").innerHTML =
+    `<button onclick="zh=!zh;location.hash=zh?'zh':'en';render()">${zh ? "English" : "中文"}</button><button aria-label="Toggle theme" onclick="document.body.classList.toggle('dark')">${icon(11)}</button><button class=primary onclick="download()">${icon(10)}CSV</button>`;
   $("article").innerHTML = [
     overview,
     delivery,
@@ -902,8 +1011,15 @@ function render() {
     methodology,
   ][page]();
   if (page === 4) simulate();
+  const current = $("nav .on");
+  if (current.offsetLeft + current.offsetWidth > $("nav").clientWidth)
+    $("nav").scrollLeft = current.offsetLeft - 20;
+  document.querySelectorAll(".table").forEach((t) => {
+    if (t.scrollWidth > t.clientWidth) t.tabIndex = 0;
+  });
+
   $("footer").innerHTML =
-    `<a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" target="_blank" rel="noopener">Olist</a> · ${L("Independent analysis · Adapted aggregates", "独立分析 · 汇总数据")} · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>`;
+    `<a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" target="_blank" rel="noopener">Olist</a> · ${L("Brazil, 2016–2018", "巴西，2016–2018")} · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · <a href="https://github.com/Michael-G7/Olist-CX">GitHub</a>`;
 }
 document.addEventListener("pointermove", (e) => {
   let t = e.target.closest("[data-tip]"),

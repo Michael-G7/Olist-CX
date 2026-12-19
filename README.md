@@ -1,28 +1,26 @@
-# Olist CX | Which orders need help before delivery?
+# Olist CX · Delivery and customer reviews
 
-[![Python](https://img.shields.io/badge/Python-3.14-275577)](requirements.txt) [![SQL](https://img.shields.io/badge/SQL-DuckDB-167767)](sql/) [![Data](https://img.shields.io/badge/Data-CC_BY--NC--SA_4.0-64479A)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+[Dashboard](https://olist-cx-mg7.qigao983789.chatgpt.site/) · [中文](README.zh-CN.md) · [PDF brief](reports/Briefing.pdf) · [Calculation notes](docs/METRICS.md)
 
-**[Open the dashboard](https://olist-cx-mg7.qigao983789.chatgpt.site/) · [中文说明](README.zh-CN.md) · [8-page briefing](reports/Briefing.pdf) · [Methods](docs/METRICS.md)**
+In March 2018, 1,328 of 7,003 orders arrived late. That was the highest monthly count in the Olist sample, even though the busiest month was November 2017.
 
-Of 6,381 rated late deliveries, **70.1%** received their final rating before arrival. After standardizing for elapsed calendar days, the low-rating gap between late and on-time orders was **26.0 percentage points** across all ratings and **4.3 points** among post-arrival ratings. A pre-delivery risk model captured **35.8% of subsequent low-rating events in the top 20%** of a held-out queue, motivating a randomized outreach pilot.
+To see how buyers responded, I compared the time they submitted a rating with the time their order arrived. **4,473 of 6,381 rated late orders had their final rating before delivery.** A report limited to post-delivery feedback would miss most of those buyers.
 
 ![Low ratings by delay and timing](assets/figures/02_timing.png)
 
-## Try three decisions
+## What changes when you count only post-delivery ratings?
 
-- **Where to investigate?** Open Overview, select 2018 and click March. Only 81.04% of the 7,003 eligible orders arrived on time. Check interstate transit before changing seller handling targets.
-- **Which metric to report?** Change All ratings to After delivery. For orders 8+ days late, the denominator drops from 2,781 to 76. Always show coverage alongside the score.
-- **Is outreach worth testing?** In Strategy lab set the effect to 0%. The default 457 contacts cost R$228.50 even if no rating changes. Adjust both cost and assumed benefit.
+For orders at least eight days late, the low-rating rate drops from 79.3% to 30.3%. But the denominator also falls from 2,781 ratings to just 76. That makes the second number a poor summary of the whole experience.
 
-## Evidence and actions
+I also compared orders that took the same number of calendar days to arrive. The gap in 1–2 star ratings between late and on-time orders was 26.0 percentage points using all ratings and 4.3 points using only those submitted after arrival. Different orders qualify for each comparison. The [underlying estimates](reports/standardized.csv) include sample sizes and confidence intervals.
 
-| Decision | Evidence | Operating response |
-|---|---|---|
-| Delivery promise | Interstate P90 transit took 21.8 days vs 9.3 within state. | Audit promised dates by route. Measure both delivery speed and on-time rate. |
-| Seller review | Seller #11 had 240 low ratings out of 957 and median handoff time of 11.35 days. | Review dispatch practices and category mix before assigning blame. |
-| Customer strategy | 2,801 of 93,350 buyers purchased at least twice. | Use cohort rates with equal observation windows. Avoid long-range lifetime-value claims. |
-| Feedback | 1,124 of 1,523 written low ratings for orders 8+ days late matched delivery terms. | Validate the keyword sample manually before treating it as a complaint label. |
-| Intervention | LightGBM AP 0.558 vs logistic regression 0.551. | Pilot a queue, benchmark a simpler score, and measure incremental impact. |
+## Where I would start
+
+**Check the delivery estimates on interstate routes.** Median time before dispatch differed by only 0.1 days between interstate and same-state orders. After dispatch, the 90th percentile was 21.8 days across states and 9.3 days within a state. Seller registration is the best available proxy for the shipping origin. [Route breakdown](reports/stages.csv)
+
+**Test an update before the promised date.** I ranked 2,283 orders from June through August 2018 using information available one day before the estimated delivery date. The highest-risk 457 orders accounted for 271 of 758 subsequent low-rating events.
+
+The dataset contains no customer outreach records. At an assumed R$0.50 per message, contacting those 457 buyers would cost R$228.50. The [cost model](reports/scenarios.csv) shows how much the message would need to help to cover that cost.
 
 ![Cumulative coverage](assets/figures/07_targeting.png)
 
