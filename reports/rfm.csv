@@ -1,0 +1,17 @@
+segment,recency_band,spend_quartile,buyers,orders,gmv
+One purchase,Older,1,18602,18602,540516.84
+One purchase,Older,2,18479,18479,1207172.86
+One purchase,Older,3,18136,18136,2130652.82
+One purchase,Older,4,17434,17434,6133403.75
+One purchase,Recent,1,4635,4635,135018.24
+One purchase,Recent,2,4502,4502,294922
+One purchase,Recent,3,4537,4537,536547.24
+One purchase,Recent,4,4224,4224,1513606.43
+Repeat,Older,1,81,167,2847.23
+Repeat,Older,2,283,577,19659.14
+Repeat,Older,3,526,1081,63730
+Repeat,Older,4,1295,2763,476181.71
+Repeat,Recent,1,20,40,724.6
+Repeat,Recent,2,74,152,5177.34
+Repeat,Recent,3,138,281,16560.37
+Repeat,Recent,4,384,860,143528.36

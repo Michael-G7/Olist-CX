@@ -1,0 +1,12 @@
+feature,mean_abs_shap
+since_dispatch,0.508488182
+age_d,0.286256205
+dest,0.129561756
+freight,0.058045282
+dow,0.0457808513
+gmv,0.0334738227
+origin,0.0195374618
+category,0.0138528478
+lane,0.00695043502
+units,0.00508293302
+dispatched,0

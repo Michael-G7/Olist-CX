@@ -1,0 +1,7 @@
+group,rule,eligible,scored,coverage,low,low_rate
+late,latest,71,71,1.000000,26,0.366197
+late,single_only,71,71,1.000000,26,0.366197
+late,post_delivery,71,44,0.619718,4,0.090909
+within_eta,latest,4030,3999,0.992308,393,0.098275
+within_eta,single_only,4030,3969,0.984864,392,0.098765
+within_eta,post_delivery,4030,3991,0.990323,393,0.098472

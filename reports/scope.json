@@ -1,0 +1,12 @@
+{
+  "orders": 99441,
+  "delivered": 96478,
+  "eligible": 96470,
+  "on_time": 89936,
+  "multiple_reviews": 525,
+  "reviewed": 95824,
+  "answered_before_delivery": 4653,
+  "first_purchase": "2016-09-04 21:15:19",
+  "last_purchase": "2018-10-17 17:30:18",
+  "sha256": "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784"
+}

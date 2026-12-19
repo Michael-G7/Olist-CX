@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "excluded_status": 2963,
+    "missing_arrival": 8,
+    "negative_elapsed": 0,
+    "exclude_stage_metrics_only": 189,
+    "over_30d_retained": 4550,
+    "missing_rating": 646,
+    "missing_items": 775,
+    "missing_geo": 278,
+    "multiple_sellers": 1275,
+    "missing_payment": 1,
+    "approval_before_purchase": 0,
+    "excluded_eta": 0,
+    "older_reviews_removed": 551
+  },
+  "conditions": {
+    "excluded_status": "order_status!='delivered'",
+    "missing_arrival": "order_status='delivered' and arrived is null",
+    "negative_elapsed": "arrived<bought",
+    "exclude_stage_metrics_only": "eligible and not coalesce(handoff_ok,false)",
+    "over_30d_retained": "eligible and total_d>30",
+    "missing_rating": "eligible and score is null",
+    "missing_items": "gmv is null",
+    "missing_geo": "lat is null",
+    "multiple_sellers": "eligible and seller is null and units>0",
+    "missing_payment": "paid is null",
+    "approval_before_purchase": "approved<bought",
+    "excluded_eta": "eta is null or eta<bought"
+  },
+  "passed": [
+    "unique_orders",
+    "item_total",
+    "payment_total",
+    "duration",
+    "independent_python_sample"
+  ]
+}
